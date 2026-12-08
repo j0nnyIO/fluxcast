@@ -54,7 +54,10 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
   '';
 
   makeWrapperArgs = [
-    "--prefix PATH : ${lib.makeBinPath [
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [
       ffmpeg
       wf-recorder
       networkmanager
@@ -65,8 +68,11 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
       glib
       libnotify
       xrandr
-    ]}"
-    "--prefix GST_PLUGIN_SYSTEM_PATH : ${lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
+    ])
+    "--prefix"
+    "GST_PLUGIN_SYSTEM_PATH"
+    ":"
+    (lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
       with gst_all_1; [
         gstreamer
         gst-plugins-base
@@ -75,7 +81,7 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
         gst-plugins-ugly
         gst-libav
       ]
-    )}"
+    ))
   ];
 
   postInstall = ''
