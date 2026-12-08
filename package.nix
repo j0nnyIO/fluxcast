@@ -1,5 +1,6 @@
 {
   lib,
+  testers,
   python3,
   fetchFromGitHub,
   makeWrapper,
@@ -17,15 +18,15 @@
   xrandr,
   gst_all_1,
 }:
-python3.pkgs.buildPythonApplication rec {
+python3.pkgs.buildPythonApplication (finalAttrs: {
   pname = "fluxcast";
-  version = "0.2.7";
+  version = "0.3.1";
 
   src = fetchFromGitHub {
     owner = "IlyaP358";
     repo = "fluxcast";
-    rev = "v${version}";
-    hash = "sha256-QNx5CVSHA/rUhqQ/l916GaqVnkEcSUfvy6i2SDIbfbo=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-+xvlaDh8kUjWXoz3gLkCkjDBhxjNjaGRqMRyvJlRb0U=";
   };
 
   pyproject = true;
@@ -49,7 +50,7 @@ python3.pkgs.buildPythonApplication rec {
 
   postPatch = ''
     substituteInPlace src/version.py \
-      --replace-fail '__installed_version__ = "dev"' '__installed_version__ = "${version}"'
+      --replace-fail '__installed_version__ = "dev"' '__installed_version__ = "${finalAttrs.version}"'
   '';
 
   makeWrapperArgs = [
@@ -85,11 +86,24 @@ python3.pkgs.buildPythonApplication rec {
     install -Dm644 meta/zz-dev.fluxcast.wpa-supplicant.conf $out/share/dbus-1/system.d/zz-dev.fluxcast.wpa-supplicant.conf
   '';
 
+  passthru.tests = {
+    version = testers.testVersion {
+      package = finalAttrs.finalPackage;
+      command = "fluxcast --version";
+    };
+  };
+
   meta = with lib; {
     description = "Stream Linux desktop to TV via Miracast/WFD, DLNA, or Cast";
+    longDescription = ''
+      FluxCast streams your Linux desktop to a Smart TV via Miracast/WFD,
+      DLNA, or Chromecast. Capture is done with wf-recorder (Wayland) or
+      ffmpeg (X11); P2P setup uses NetworkManager and wpa_supplicant.
+    '';
     homepage = "https://github.com/IlyaP358/fluxcast";
+    changelog = "https://github.com/IlyaP358/fluxcast/releases/tag/v${version}";
     license = licenses.gpl3Plus;
     platforms = ["x86_64-linux"];
     mainProgram = "fluxcast";
   };
-}
+})

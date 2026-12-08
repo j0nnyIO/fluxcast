@@ -7,7 +7,7 @@ nix build
 ./result/bin/fluxcast --doctor
 ```
 
-Pinned to `v0.2.7`. To update, bump `version` and `hash` in `package.nix`.
+Pinned to `v0.3.1`. To update, bump `version` and `hash` in `package.nix`.
 
 ## Module
 
@@ -32,4 +32,4 @@ Module installs upstream D-Bus policy for `fi.w1.wpa_supplicant1` to `wheel` and
 
 ## Licenses
 
-Packaging is MIT. FluxCast is GPL-3.0-or-later: https://github.com/IlyaP358/fluxcast/blob/v0.2.7/LICENSE
+Packaging is MIT. FluxCast is GPL-3.0-or-later: https://github.com/IlyaP358/fluxcast/blob/v0.3.1/LICENSE

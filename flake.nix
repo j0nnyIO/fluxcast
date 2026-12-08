@@ -18,6 +18,7 @@
       fluxcast = (self.overlays.default pkgs pkgs).fluxcast;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.fluxcast;
     });
+    checks = forSystems (pkgs: self.packages.${pkgs.stdenv.hostPlatform.system}.fluxcast.passthru.tests);
     nixosModules.default = {pkgs, ...}: {
       imports = [./module.nix];
       config.services.fluxcast.package = nixpkgs.lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.default;
