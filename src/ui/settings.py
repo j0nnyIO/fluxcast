@@ -172,7 +172,8 @@ def _write_section(mode, values):
             text = fh.read()
     new_text = _apply_to_text(text, mode, values)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    # get_config_path() returns a PosixPath; str() keeps the tmp join safe.
+    tmp = str(path) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(new_text)
     os.replace(tmp, path)
