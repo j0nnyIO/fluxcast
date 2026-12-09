@@ -424,10 +424,20 @@ def show_settings() -> None:
     global _settings_proc
     if _settings_proc is not None and _settings_proc.poll() is None:
         return
+    # The Nix wrapper puts the dependency site-packages on sys.path via
+    # site.addsitedir(); a fresh interpreter would not inherit them, so hand
+    # them to the child through PYTHONPATH. GI_TYPELIB_PATH / XDG_DATA_DIRS
+    # are already exported by the wrapper and ride along in os.environ.
+    env = os.environ.copy()
+    site_packages = [p for p in sys.path if p.endswith("site-packages")]
+    if site_packages:
+        extra = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = ":".join(site_packages + ([extra] if extra else []))
     _settings_proc = subprocess.Popen(
         [sys.executable, "-m", "ui.settings"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env=env,
     )
 
 
