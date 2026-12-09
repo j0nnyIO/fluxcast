@@ -72,49 +72,62 @@ _TABS = (
 )
 
 _VIDEO = (
-    ("resolution", "Resolution", "resolution",
+    ("output-res", "Resolution", "resolution",
      "Default capture resolution. The TV usually prefers 1280x720."),
     ("fps", "Frames per second", "number", "Higher is smoother but needs more bandwidth."),
     ("bitrate", "Bitrate (bps)", "number",
      "Target video bitrate. Leave blank for the encoder default."),
 )
 
+# Field keys MUST be real tray_config._MODE_OPTIONS keys. A key that is not a
+# known option made collect() raise, which aborted the whole save AND the
+# window close: nothing persisted and Close did nothing.
 _GROUPS = {
     "wfd": [
         ("Video", _VIDEO),
         ("Audio", (
-            ("audio", "Capture audio", "bool",
-             "Send audio along with the video. Off saves a little bandwidth."),
-            ("audio_source", "Audio source", "text",
+            ("wfd-no-audio", "Mute (no audio)", "bool",
+             "Send video only; saves a little bandwidth."),
+            ("wfd-audio-device", "Audio device", "text",
              "PulseAudio/PipeWire monitor name or device index. Blank uses the default."),
         )),
-        ("Network", (
-            ("p2p_freq", "P2P frequency (MHz)", "number",
-             "Wi-Fi Direct channel. Blank lets wpa_supplicant pick one."),
-            ("p2p_passphrase", "P2P passphrase", "text",
-             "Only used when the receiver asks for one. Blank = no passphrase."),
-            ("persistent_group", "Remember the group", "bool",
-             "Keep the Wi-Fi Direct group so reconnects are faster."),
+        ("Encoding", (
+            ("wfd-encoder", "Encoder", "choice", "x264 (software) or va (hardware)."),
+            ("wfd-rate-control", "Rate control", "choice", "VBR, CBR, or QVBR."),
+            ("wfd-media-pipeline", "Media pipeline", "choice", "auto, ffmpeg, or gst."),
+            ("wfd-capture-backend", "Capture backend", "choice",
+             "auto, portal, wf-recorder, x11grab, or gst-x11."),
         )),
-        ("Session", (
-            ("port", "RTSP port", "number", "Blank uses 7236."),
-            ("width", "Framebuffer width", "number",
-             "Rarely needed; only for unusual receivers."),
-            ("height", "Framebuffer height", "number", "Rarely needed; only for unusual receivers."),
-            ("mac", "Receiver MAC", "text", "Force a specific receiver instead of scanning."),
+        ("Network", (
+            ("wfd-interface", "Interface", "text", "Wi-Fi interface. Blank auto-detects."),
+            ("wfd-rtsp-port", "RTSP port", "number", "Blank uses 7236."),
+            ("wfd-rtp-source-port", "RTP source port", "number",
+             "Blank lets the encoder pick."),
+            ("wfd-go-intent", "GO intent (0-15)", "number",
+             "Wi-Fi Direct group owner intent."),
+            ("wfd-timeout", "Timeout (s)", "number", "Scan/connect timeout in seconds."),
+        )),
+        ("Advanced", (
+            ("wfd-test-pattern", "Test pattern", "bool",
+             "Send a test pattern instead of the screen."),
+            ("wfd-aosp-pmt-pid", "AOSP PMT PID", "bool",
+             "Use the AOSP PMT PID."),
+            ("wfd-no-firewall", "Disable firewall", "bool",
+             "Do not manage the firewall rules."),
+            ("wfd-uibc", "UIBC", "bool", "Enable UIBC."),
+            ("wfd-r2", "R2", "bool", "Enable Wi-Fi Direct R2."),
+            ("wfd-latency-log", "Latency log", "text", "Latency log path. Blank disables."),
         )),
     ],
     "dlna": [
         ("Video", _VIDEO),
-        ("Audio", (
-            ("audio", "Capture audio", "bool",
-             "Send audio along with the video. Off saves a little bandwidth."),
-            ("audio_source", "Audio source", "text",
-             "PulseAudio/PipeWire monitor name or device index. Blank uses the default."),
-        )),
-        ("Server", (
-            ("dlna_name", "Server name", "text", "What the renderer shows as this PC."),
-            ("dlna_port", "HTTP port", "number", "Blank uses 8910."),
+        ("Renderer", (
+            ("host", "Host", "text", "Renderer host. Blank auto-discovers."),
+            ("port", "Port", "number", "Blank uses 8910."),
+            ("discover-timeout", "Discover timeout (s)", "number",
+             "How long to look for a renderer."),
+            ("transport", "Transport", "choice", "progressive-ts, hls, or live-ts."),
+            ("capture-backend", "Capture backend", "choice", "auto, wf-recorder, or x11grab."),
         )),
     ],
 }
@@ -171,6 +184,7 @@ class _Section:
     def __init__(self, parent, mode):
         self.mode = mode
         self.readers = {}
+        self.labels = {}
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.box.set_margin_start(18)
         self.box.set_margin_end(18)
@@ -291,6 +305,7 @@ class _Section:
             for key, label, kind, hint in fields:
                 value = current.get(key, "")
                 label = _l(label)
+                self.labels[key] = label
                 hint = _l(hint) if hint else ""
                 if kind == "resolution":
                     self.readers[key] = self._resolution(label, value, hint)
@@ -308,14 +323,18 @@ class _Section:
         raw = {key: reader() for key, reader in self.readers.items()}
         values = {}
         problems = []
+        options = _MODE_OPTIONS[self.mode]
         for key, value in raw.items():
             if value is None:
                 continue
-            validator = _MODE_OPTIONS[self.mode][key].validate
+            option = options.get(key)
+            if option is None:
+                # Never let an unknown key abort the save (and the window close).
+                continue
             try:
-                values[key] = validator(value)
+                values[key] = option.validate(value)
             except ValueError as exc:
-                problems.append(f"{_l(_MODE_OPTIONS[self.mode][key].label)}: {exc}")
+                problems.append(f"{self.labels.get(key, key)}: {exc}")
         return values, problems
 
 
