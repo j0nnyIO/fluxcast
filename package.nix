@@ -40,7 +40,14 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
     pystray
     pygobject3
     gst-python
+    # The tray's settings/about windows are tkinter UIs; Nix's python3 does
+    # not build _tkinter into the interpreter, so without this every GUI
+    # window reports "This window requires tk-libraries".
+    tkinter
   ];
+
+  # Build-time guard: fail if tkinter is not importable in the closure.
+  pythonImportsCheck = [ "tkinter" ];
 
   nativeBuildInputs = [
     makeWrapper
