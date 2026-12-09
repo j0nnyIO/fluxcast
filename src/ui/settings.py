@@ -384,26 +384,57 @@ def _run():
     footer.set_margin_bottom(10)
     vbox.pack_start(footer, False, False, 0)
 
+    def _save_all():
+        # Collect every tab, not just the visible one, so switching tabs never
+        # discards edits. Unset fields collect to None and are skipped, so this
+        # never writes empty sections or clobbers keys the window does not show.
+        problems = []
+        collected = {}
+        for mode in modes:
+            values, probs = pages[mode].collect()
+            if probs:
+                problems.extend(probs)
+            collected[mode] = values
+        return collected, problems
+
+    def _persist(collected):
+        for mode, values in collected.items():
+            if values:
+                _write_section(mode, values)
+
     def apply_settings(_btn=None):
-        mode = modes[current_idx[0]]
-        values, problems = pages[mode].collect()
+        collected, problems = _save_all()
         if problems:
             _message(win, Gtk.MessageType.ERROR, _l("Invalid value"), "\n".join(problems))
             return
         try:
-            _write_section(mode, values)
+            _persist(collected)
         except OSError as exc:
             _message(win, Gtk.MessageType.ERROR, _l("Could not save"), str(exc))
             return
         _message(win, Gtk.MessageType.INFO, _l("Settings"),
                  _l("Saved. The new values apply to the next cast."))
 
+    def close_settings(_btn=None):
+        # Close persists the current edits before tearing the window down, so
+        # values survive without having to press Apply first.
+        collected, problems = _save_all()
+        if problems:
+            _message(win, Gtk.MessageType.ERROR, _l("Invalid value"), "\n".join(problems))
+            return
+        try:
+            _persist(collected)
+        except OSError as exc:
+            _message(win, Gtk.MessageType.ERROR, _l("Could not save"), str(exc))
+            return
+        win.destroy()
+
     spacer = Gtk.Box()
     spacer.set_hexpand(True)
     footer.pack_start(spacer, True, True, 0)
 
     close_btn = Gtk.Button(label=_l("Close"))
-    close_btn.connect("clicked", lambda *_: win.destroy())
+    close_btn.connect("clicked", close_settings)
     footer.pack_start(close_btn, False, False, 0)
 
     apply_btn = Gtk.Button(label=_l("Apply"))
