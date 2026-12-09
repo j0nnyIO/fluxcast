@@ -16,6 +16,8 @@
   glib,
   libnotify,
   xrandr,
+  gtk3,
+  adw-gtk3,
   gst_all_1,
 }:
 python3.pkgs.buildPythonApplication (finalAttrs: {
@@ -53,6 +55,14 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
     makeWrapper
     wrapGAppsHook3
     gobject-introspection
+  ];
+
+  # Native GTK for the rewritten settings window. wrapGAppsHook3 turns these
+  # into GI_TYPELIB_PATH / XDG_DATA_DIRS for the wrapped binary, so the app can
+  # import Gtk and pick up the system (adw-gtk3) theme.
+  buildInputs = [
+    gtk3
+    adw-gtk3
   ];
 
   postPatch = ''
