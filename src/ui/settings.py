@@ -79,9 +79,6 @@ _VIDEO = (
      "Target video bitrate. Leave blank for the encoder default."),
 )
 
-# Field keys MUST be real tray_config._MODE_OPTIONS keys. A key that is not a
-# known option made collect() raise, which aborted the whole save AND the
-# window close: nothing persisted and Close did nothing.
 _GROUPS = {
     "wfd": [
         ("Video", _VIDEO),
@@ -137,8 +134,6 @@ _UNSET = "default"
 
 
 def _read_section(mode):
-    # The config contract is strictly per-mode: tray_config refuses to read
-    # [DEFAULT], so neither do we.
     cfg = configparser.ConfigParser()
     try:
         cfg.read(get_config_path())
@@ -172,7 +167,6 @@ def _write_section(mode, values):
             text = fh.read()
     new_text = _apply_to_text(text, mode, values)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    # get_config_path() returns a PosixPath; str() keeps the tmp join safe.
     tmp = str(path) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(new_text)
@@ -330,7 +324,6 @@ class _Section:
                 continue
             option = options.get(key)
             if option is None:
-                # Never let an unknown key abort the save (and the window close).
                 continue
             try:
                 values[key] = option.validate(value)
@@ -405,9 +398,6 @@ def _run():
     vbox.pack_start(footer, False, False, 0)
 
     def _save_all():
-        # Collect every tab, not just the visible one, so switching tabs never
-        # discards edits. Unset fields collect to None and are skipped, so this
-        # never writes empty sections or clobbers keys the window does not show.
         problems = []
         collected = {}
         for mode in modes:
@@ -436,8 +426,6 @@ def _run():
                  _l("Saved. The new values apply to the next cast."))
 
     def close_settings(_btn=None):
-        # Close persists the current edits before tearing the window down, so
-        # values survive without having to press Apply first.
         collected, problems = _save_all()
         if problems:
             _message(win, Gtk.MessageType.ERROR, _l("Invalid value"), "\n".join(problems))
@@ -475,10 +463,6 @@ def show_settings() -> None:
     global _settings_proc
     if _settings_proc is not None and _settings_proc.poll() is None:
         return
-    # The Nix wrapper puts the dependency site-packages on sys.path via
-    # site.addsitedir(); a fresh interpreter would not inherit them, so hand
-    # them to the child through PYTHONPATH. GI_TYPELIB_PATH / XDG_DATA_DIRS
-    # are already exported by the wrapper and ride along in os.environ.
     env = os.environ.copy()
     site_packages = [p for p in sys.path if p.endswith("site-packages")]
     if site_packages:
